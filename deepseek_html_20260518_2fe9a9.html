@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sondaggio Live - Multi-domanda</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-top: 40px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .poll-code {
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+            letter-spacing: 5px;
+        }
+
+        .question {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .question-progress {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option-btn {
+            padding: 20px;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            background: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+            transform: translateY(-2px);
+        }
+
+        .option-btn.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .option-btn.voted {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background: #5a67d8;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-small {
+            width: auto;
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+
+        .result-bar-container {
+            margin-bottom: 25px;
+        }
+
+        .result-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .result-bar {
+            height: 40px;
+            background: #e0e0e0;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .result-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 20px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            padding-left: 15px;
+            color: white;
+            font-weight: bold;
+            min-width: 50px;
+        }
+
+        .total-votes {
+            text-align: center;
+            color: #666;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .admin-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: auto;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 1000;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        .question-block {
+            background: #f7f7f7;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .question-block h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .option-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .option-input input {
+            flex: 1;
+        }
+
+        .remove-option, .remove-question {
+            background: #ff4444;
+            color: white;
+            border: none;
+            width: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .remove-question {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .template-manager {
+            background: #f0f0f0;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .template-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            margin-bottom: 10px;
+        }
+
+        .mode-switch {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .mode-switch label {
+            font-weight: bold;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .screen {
+                padding: 20px;
+                margin-top: 20px;
+            }
+            .poll-code {
+                font-size: 36px;
+            }
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Schermata Partecipante -->
+    <div id="participantScreen" class="screen active">
+        <h1>📊 Sondaggio Live</h1>
+        <div class="poll-code" id="pollCodeDisplay"></div>
+        <div class="subtitle">Inquadra il QR code o visita il link</div>
+
+        <div id="votingArea">
+            <div id="questionProgress" class="question-progress"></div>
+            <div class="question" id="questionDisplay"></div>
+            <div class="options" id="optionsDisplay"></div>
+            <button class="btn" id="voteBtn" onclick="submitVote()" disabled>🗳️ Vota</button>
+            <p id="voteConfirmation" style="display:none; text-align:center; color: green; margin-top: 15px;">✅ Voto registrato!</p>
+        </div>
+
+        <div id="thankYouArea" style="display:none; text-align:center;">
+            <h2>🎉 Grazie per aver completato il sondaggio!</h2>
+            <p>Hai risposto a tutte le domande.</p>
+        </div>
+
+        <div id="waitingArea" style="display:none; text-align:center;">
+            <h2>⏳ In attesa della prossima domanda...</h2>
+            <p>Il conduttore proporrà la prossima domanda a breve.</p>
+        </div>
+    </div>
+
+    <!-- Schermata Risultati -->
+    <div id="resultsScreen" class="screen">
+        <h1>📈 Risultati Live</h1>
+        <div style="margin-bottom:15px;">
+            <select id="resultQuestionSelector" class="template-select" onchange="showResultsForQuestion()">
+                <option value="all">Tutte le domande</option>
+            </select>
+        </div>
+        <div id="resultsDisplay"></div>
+        <div class="total-votes" id="totalVotes"></div>
+        <div class="controls">
+            <button class="btn" onclick="resetPoll()">🔄 Nuovo Sondaggio</button>
+            <button class="btn" onclick="showAdmin()">⚙️ Admin</button>
+        </div>
+    </div>
+
+    <!-- Schermata Admin -->
+    <div id="adminScreen" class="screen">
+        <h1>⚙️ Pannello Admin</h1>
+
+        <div class="template-manager">
+            <label>📁 Modelli salvati</label>
+            <select id="templateSelect" class="template-select">
+                <option value="">-- Nessun modello --</option>
+            </select>
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-small" onclick="loadTemplate()" style="background:#4299e1;">📂 Carica</button>
+                <button class="btn btn-small" onclick="deleteTemplate()" style="background:#e53e3e;">🗑️ Elimina</button>
+            </div>
+        </div>
+
+        <div class="mode-switch">
+            <label>Modalità:</label>
+            <select id="pollMode" onchange="updateModeLabel()">
+                <option value="host">🧑‍🏫 Domanda singola (conduttore)</option>
+                <option value="quiz">📜 Quiz a scorrimento (autonomo)</option>
+            </select>
+        </div>
+
+        <div id="questionsContainer">
+            <!-- Le domande vengono generate qui -->
+        </div>
+
+        <button class="btn btn-small" onclick="addQuestion()" style="background:#48bb78; margin-bottom:20px;">➕ Aggiungi domanda</button>
+
+        <button class="btn" onclick="startPoll()">🚀 Avvia Sondaggio</button>
+        <button class="btn" onclick="saveTemplate()" style="background:#f6ad55;">💾 Salva come modello</button>
+        <div class="controls">
+            <button class="btn" onclick="showResults()" style="background:#48bb78;">📊 Mostra Risultati</button>
+            <button class="btn" onclick="showParticipant()" style="background:#4299e1;">👤 Vista Partecipante</button>
+        </div>
+
+        <!-- Controlli conduttore per domanda singola -->
+        <div id="hostControls" style="display:none; margin-top:20px; background:#fff3cd; padding:15px; border-radius:10px;">
+            <h3>🎤 Controlli conduttore</h3>
+            <p>Sondaggio in corso: <strong id="hostCurrentQuestionLabel"></strong></p>
+            <button class="btn" onclick="nextQuestion()" id="nextQuestionBtn">⏭️ Prossima domanda</button>
+            <button class="btn" onclick="prevQuestion()" id="prevQuestionBtn" style="background:#aaa;">⏮️ Domanda precedente</button>
+        </div>
+    </div>
+
+    <button class="admin-toggle" onclick="toggleAdmin()">⚙️</button>
+
+    <!-- Firebase SDK compat -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <script>
+        // ==================== CONFIGURAZIONE FIREBASE ====================
+        const firebaseConfig = {
+            apiKey: "AIzaSyD7FDDwZCsOHiauJQd-dyDlqXoy4mBlZO8",
+            authDomain: "sondaggi-hxo.firebaseapp.com",
+            databaseURL: "https://sondaggi-hxo-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "sondaggi-hxo",
+            storageBucket: "sondaggi-hxo.firebasestorage.app",
+            messagingSenderId: "777749823133",
+            appId: "1:777749823133:web:38ae0bf74b713f93b51e74",
+            measurementId: "G-M614DYV73C"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ==================== STATO GLOBALE ====================
+        const pollId = Math.random().toString(36).substring(2, 8).toUpperCase();
+        document.getElementById('pollCodeDisplay').textContent = pollId;
+
+        let currentPoll = null;
+        let userVoted = false;
+        let isAdmin = false;
+        let currentQuestionIndex = 0; // Per il partecipante in modalità quiz
+        let userVotes = {}; // Oggetto: { questionIndex: optionIndex }
+
+        const pollRef = database.ref('polls/' + pollId);
+
+        // ==================== ASCOLTO DATABASE ====================
+        pollRef.on('value', (snapshot) => {
+            const pollData = snapshot.val();
+            if (pollData) {
+                currentPoll = pollData;
+                if (!isAdmin) {
+                    updateParticipantView();
+                }
+                updateResultsView();
+                updateHostControls();
+            } else {
+                currentPoll = null;
+                if (!isAdmin) {
+                    document.getElementById('votingArea').style.display = 'block';
+                    document.getElementById('thankYouArea').style.display = 'none';
+                    document.getElementById('waitingArea').style.display = 'none';
+                }
+                document.getElementById('resultsDisplay').innerHTML = '';
+                document.getElementById('totalVotes').textContent = '';
+            }
+        });
+
+        // ==================== VISTA PARTECIPANTE ====================
+        function updateParticipantView() {
+            if (!currentPoll || isAdmin) return;
+
+            const mode = currentPoll.mode || 'host';
+            const questions = currentPoll.questions || [];
+            const activeIndex = currentPoll.activeQuestionIndex || 0;
+
+            if (mode === 'quiz') {
+                // Modalità quiz: il partecipante risponde in sequenza
+                if (currentQuestionIndex < questions.length) {
+                    document.getElementById('votingArea').style.display = 'block';
+                    document.getElementById('thankYouArea').style.display = 'none';
+                    document.getElementById('waitingArea').style.display = 'none';
+                    showQuestionToParticipant(questions[currentQuestionIndex], currentQuestionIndex, questions.length);
+                } else {
+                    document.getElementById('votingArea').style.display = 'none';
+                    document.getElementById('thankYouArea').style.display = 'block';
+                    document.getElementById('waitingArea').style.display = 'none';
+                }
+            } else {
+                // Modalità host: il partecipante vede solo la domanda attiva
+                if (activeIndex < questions.length) {
+                    const alreadyVoted = userVotes.hasOwnProperty(activeIndex);
+                    if (alreadyVoted) {
+                        document.getElementById('votingArea').style.display = 'none';
+                        document.getElementById('thankYouArea').style.display = 'none';
+                        document.getElementById('waitingArea').style.display = 'block';
+                    } else {
+                        document.getElementById('votingArea').style.display = 'block';
+                        document.getElementById('thankYouArea').style.display = 'none';
+                        document.getElementById('waitingArea').style.display = 'none';
+                        showQuestionToParticipant(questions[activeIndex], activeIndex, questions.length);
+                    }
+                } else {
+                    document.getElementById('votingArea').style.display = 'none';
+                    document.getElementById('thankYouArea').style.display = 'block';
+                    document.getElementById('waitingArea').style.display = 'none';
+                }
+            }
+        }
+
+        function showQuestionToParticipant(question, qIndex, totalQuestions) {
+            document.getElementById('questionDisplay').textContent = question.text;
+            document.getElementById('questionProgress').textContent = `Domanda ${qIndex + 1} di ${totalQuestions}`;
+
+            const optionsDiv = document.getElementById('optionsDisplay');
+            optionsDiv.innerHTML = '';
+            question.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => selectOption(i);
+                optionsDiv.appendChild(btn);
+            });
+
+            document.getElementById('voteBtn').disabled = true;
+            document.getElementById('voteConfirmation').style.display = 'none';
+            selectedOption = null;
+        }
+
+        let selectedOption = null;
+
+        function selectOption(index) {
+            const options = document.querySelectorAll('#optionsDisplay .option-btn');
+            options.forEach((btn, i) => {
+                btn.classList.toggle('selected', i === index);
+            });
+            selectedOption = index;
+            document.getElementById('voteBtn').disabled = false;
+        }
+
+        function submitVote() {
+            if (selectedOption === null || !currentPoll) return;
+
+            const mode = currentPoll.mode || 'host';
+            const questions = currentPoll.questions;
+            let qIndex;
+
+            if (mode === 'quiz') {
+                qIndex = currentQuestionIndex;
+            } else {
+                qIndex = currentPoll.activeQuestionIndex || 0;
+            }
+
+            if (qIndex >= questions.length) return;
+
+            // Salva il voto localmente (per evitare doppi voti)
+            userVotes[qIndex] = selectedOption;
+
+            // Aggiorna Firebase: incrementa il conteggio per l'opzione scelta
+            const votePath = `polls/${pollId}/questions/${qIndex}/votes/${selectedOption}`;
+            database.ref(votePath).transaction((currentValue) => {
+                return (currentValue || 0) + 1;
+            });
+
+            document.getElementById('voteConfirmation').style.display = 'block';
+            document.getElementById('voteBtn').disabled = true;
+            const btns = document.querySelectorAll('#optionsDisplay .option-btn');
+            btns.forEach(b => b.classList.add('voted'));
+
+            setTimeout(() => {
+                if (mode === 'quiz') {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < questions.length) {
+                        updateParticipantView();
+                    } else {
+                        document.getElementById('votingArea').style.display = 'none';
+                        document.getElementById('thankYouArea').style.display = 'block';
+                    }
+                } else {
+                    document.getElementById('votingArea').style.display = 'none';
+                    document.getElementById('waitingArea').style.display = 'block';
+                }
+            }, 1500);
+        }
+
+        // ==================== VISTA RISULTATI ====================
+        function updateResultsView() {
+            if (!currentPoll) return;
+            updateResultSelector();
+            showResultsForQuestion();
+        }
+
+        function updateResultSelector() {
+            const selector = document.getElementById('resultQuestionSelector');
+            const questions = currentPoll.questions || [];
+            selector.innerHTML = '<option value="all">Tutte le domande</option>';
+            questions.forEach((q, i) => {
+                selector.innerHTML += `<option value="${i}">${q.text.substring(0, 50)}</option>`;
+            });
+        }
+
+        function showResultsForQuestion() {
+            if (!currentPoll) return;
+            const selector = document.getElementById('resultQuestionSelector');
+            const value = selector.value;
+            const questions = currentPoll.questions || [];
+            const resultsDiv = document.getElementById('resultsDisplay');
+            resultsDiv.innerHTML = '';
+
+            if (value === 'all') {
+                questions.forEach((q, qIndex) => {
+                    const qDiv = document.createElement('div');
+                    qDiv.innerHTML = `<h3 style="margin-top:20px;">${q.text}</h3>`;
+                    const votes = q.votes || [];
+                    const total = votes.reduce((a, b) => (a || 0) + (b || 0), 0);
+                    q.options.forEach((opt, i) => {
+                        const count = votes[i] || 0;
+                        const perc = total > 0 ? (count / total) * 100 : 0;
+                        qDiv.innerHTML += `
+                            <div class="result-bar-container">
+                                <div class="result-label"><span>${opt}</span><span>${count} voti (${perc.toFixed(1)}%)</span></div>
+                                <div class="result-bar"><div class="result-fill" style="width:${perc}%">${perc>10?perc.toFixed(1)+'%':''}</div></div>
+                            </div>`;
+                    });
+                    qDiv.innerHTML += `<div class="total-votes">Totale voti domanda: ${total}</div>`;
+                    resultsDiv.appendChild(qDiv);
+                });
+                const totalAll = questions.reduce((sum, q) => sum + (q.votes || []).reduce((a, b) => (a || 0) + (b || 0), 0), 0);
+                document.getElementById('totalVotes').textContent = `Totale voti complessivi: ${totalAll}`;
+            } else {
+                const qIndex = parseInt(value);
+                const q = questions[qIndex];
+                const votes = q.votes || [];
+                const total = votes.reduce((a, b) => (a || 0) + (b || 0), 0);
+                resultsDiv.innerHTML = `<h3>${q.text}</h3>`;
+                q.options.forEach((opt, i) => {
+                    const count = votes[i] || 0;
+                    const perc = total > 0 ? (count / total) * 100 : 0;
+                    resultsDiv.innerHTML += `
+                        <div class="result-bar-container">
+                            <div class="result-label"><span>${opt}</span><span>${count} voti (${perc.toFixed(1)}%)</span></div>
+                            <div class="result-bar"><div class="result-fill" style="width:${perc}%">${perc>10?perc.toFixed(1)+'%':''}</div></div>
+                        </div>`;
+                });
+                document.getElementById('totalVotes').textContent = `Totale voti domanda: ${total}`;
+            }
+        }
+
+        // ==================== PANNELLO ADMIN ====================
+        function getQuestionsFromForm() {
+            const blocks = document.querySelectorAll('#questionsContainer .question-block');
+            const questions = [];
+            blocks.forEach(block => {
+                const textInput = block.querySelector('.question-text');
+                const optionInputs = block.querySelectorAll('.option-input-field');
+                const text = textInput.value.trim();
+                const options = Array.from(optionInputs).map(inp => inp.value.trim()).filter(o => o !== '');
+                if (text && options.length >= 2) {
+                    questions.push({
+                        text: text,
+                        options: options,
+                        votes: new Array(options.length).fill(0)
+                    });
+                }
+            });
+            return questions;
+        }
+
+        function addQuestion(questionData = null) {
+            const container = document.getElementById('questionsContainer');
+            const block = document.createElement('div');
+            block.className = 'question-block';
+            const qText = questionData ? questionData.text : '';
+            const qOptions = questionData ? questionData.options : ['', ''];
+            block.innerHTML = `
+                <button class="remove-question" onclick="this.parentElement.remove()">×</button>
+                <h3>Domanda</h3>
+                <input type="text" class="question-text" placeholder="Inserisci la domanda..." value="${qText.replace(/"/g, '&quot;')}" style="width:100%; margin-bottom:10px;">
+                <div class="options-container">
+                    ${qOptions.map((opt, i) => `
+                        <div class="option-input">
+                            <input type="text" class="option-input-field" placeholder="Opzione ${i+1}" value="${opt.replace(/"/g, '&quot;')}">
+                            <button class="remove-option" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    `).join('')}
+                </div>
+                <button class="btn btn-small" onclick="addOptionToQuestion(this)" style="background:#aaa;">➕ Aggiungi opzione</button>
+            `;
+            container.appendChild(block);
+        }
+
+        function addOptionToQuestion(btn) {
+            const container = btn.parentElement.querySelector('.options-container');
+            const div = document.createElement('div');
+            div.className = 'option-input';
+            div.innerHTML = `
+                <input type="text" class="option-input-field" placeholder="Nuova opzione">
+                <button class="remove-option" onclick="this.parentElement.remove()">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function startPoll() {
+            const questions = getQuestionsFromForm();
+            if (questions.length === 0) {
+                alert('Inserisci almeno una domanda con 2 opzioni!');
+                return;
+            }
+            const mode = document.getElementById('pollMode').value;
+            const pollData = {
+                questions: questions,
+                mode: mode,
+                activeQuestionIndex: 0,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+            pollRef.set(pollData);
+            userVotes = {};
+            currentQuestionIndex = 0;
+            selectedOption = null;
+            document.getElementById('hostControls').style.display = mode === 'host' ? 'block' : 'none';
+            showParticipant();
+            alert('Sondaggio avviato!');
+        }
+
+        function resetPoll() {
+            if (confirm('Resettare il sondaggio? Tutti i voti verranno persi.')) {
+                pollRef.remove();
+                userVotes = {};
+                currentQuestionIndex = 0;
+                selectedOption = null;
+                document.getElementById('hostControls').style.display = 'none';
+                showParticipant();
+            }
+        }
+
+        function nextQuestion() {
+            if (!currentPoll || currentPoll.mode !== 'host') return;
+            const questions = currentPoll.questions;
+            let idx = (currentPoll.activeQuestionIndex || 0) + 1;
+            if (idx >= questions.length) {
+                alert('Sei già all\'ultima domanda!');
+                return;
+            }
+            pollRef.update({ activeQuestionIndex: idx });
+        }
+
+        function prevQuestion() {
+            if (!currentPoll || currentPoll.mode !== 'host') return;
+            let idx = (currentPoll.activeQuestionIndex || 0) - 1;
+            if (idx < 0) {
+                alert('Sei già alla prima domanda!');
+                return;
+            }
+            pollRef.update({ activeQuestionIndex: idx });
+        }
+
+        function updateHostControls() {
+            if (!currentPoll || currentPoll.mode !== 'host' || !isAdmin) {
+                document.getElementById('hostControls').style.display = 'none';
+                return;
+            }
+            document.getElementById('hostControls').style.display = 'block';
+            const idx = currentPoll.activeQuestionIndex || 0;
+            const questions = currentPoll.questions;
+            if (idx < questions.length) {
+                document.getElementById('hostCurrentQuestionLabel').textContent =
+                    `Domanda ${idx+1}/${questions.length}: "${questions[idx].text}"`;
+            }
+            document.getElementById('nextQuestionBtn').disabled = (idx >= questions.length - 1);
+            document.getElementById('prevQuestionBtn').disabled = (idx <= 0);
+        }
+
+        function updateModeLabel() {
+            // Niente di particolare, solo per coerenza
+        }
+
+        // ==================== GESTIONE MODELLI ====================
+        function getTemplates() {
+            const stored = localStorage.getItem('pollTemplatesMulti');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function saveTemplates(templates) {
+            localStorage.setItem('pollTemplatesMulti', JSON.stringify(templates));
+        }
+
+        function updateTemplateSelect() {
+            const select = document.getElementById('templateSelect');
+            const templates = getTemplates();
+            select.innerHTML = '<option value="">-- Nessun modello --</option>';
+            templates.forEach((tpl, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = tpl.title || (`Modello ${index+1} (${tpl.questions.length} domande)`);
+                select.appendChild(option);
+            });
+        }
+
+        function saveTemplate() {
+            const questions = getQuestionsFromForm();
+            if (questions.length === 0) {
+                alert('Inserisci almeno una domanda valida prima di salvare.');
+                return;
+            }
+            const templates = getTemplates();
+            const title = prompt('Nome del modello:', 'Modello ' + (templates.length+1));
+            templates.push({
+                title: title || 'Modello senza nome',
+                questions: questions.map(q => ({ text: q.text, options: q.options })),
+                mode: document.getElementById('pollMode').value
+            });
+            saveTemplates(templates);
+            updateTemplateSelect();
+            alert('Modello salvato!');
+        }
+
+        function loadTemplate() {
+            const select = document.getElementById('templateSelect');
+            const index = select.value;
+            if (index === '') return;
+            const templates = getTemplates();
+            const tpl = templates[parseInt(index)];
+            if (!tpl) return;
+
+            document.getElementById('pollMode').value = tpl.mode || 'host';
+            document.getElementById('questionsContainer').innerHTML = '';
+            tpl.questions.forEach(q => addQuestion(q));
+        }
+
+        function deleteTemplate() {
+            const select = document.getElementById('templateSelect');
+            const index = select.value;
+            if (index === '') return;
+            if (!confirm('Eliminare questo modello?')) return;
+            const templates = getTemplates();
+            templates.splice(parseInt(index), 1);
+            saveTemplates(templates);
+            updateTemplateSelect();
+        }
+
+        // ==================== NAVIGAZIONE SCHERMATE ====================
+        function showAdmin() {
+            document.getElementById('participantScreen').classList.remove('active');
+            document.getElementById('resultsScreen').classList.remove('active');
+            document.getElementById('adminScreen').classList.add('active');
+            isAdmin = true;
+            updateTemplateSelect();
+            updateHostControls();
+        }
+
+        function showResults() {
+            document.getElementById('participantScreen').classList.remove('active');
+            document.getElementById('adminScreen').classList.remove('active');
+            document.getElementById('resultsScreen').classList.add('active');
+            isAdmin = false;
+            updateResultsView();
+        }
+
+        function showParticipant() {
+            document.getElementById('resultsScreen').classList.remove('active');
+            document.getElementById('adminScreen').classList.remove('active');
+            document.getElementById('participantScreen').classList.add('active');
+            isAdmin = false;
+            updateParticipantView();
+        }
+
+        function toggleAdmin() {
+            if (isAdmin) {
+                showParticipant();
+            } else {
+                showAdmin();
+            }
+        }
+
+        // ==================== INIZIALIZZAZIONE ====================
+        updateTemplateSelect();
+        // Aggiungi una domanda di default
+        addQuestion({ text: 'Qual è il tuo linguaggio preferito?', options: ['JavaScript', 'Python', 'Java', 'C++'] });
+        document.getElementById('hostControls').style.display = 'none';
+    </script>
+</body>
+</html>
